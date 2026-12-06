@@ -1,21 +1,64 @@
 # Egresso
-An agent that watches a Solana wallet. It scans your coins, shows what they would really sell for, and keeps checking for big holders selling, suspicious coins and exits closing. It logs only what changed, watches for 7 days, keeps a 24-hour recap, and shows profit where every sale has a recorded buy. Saved wallets stay in your browser, and each watch can only be opened with its own random id. It never asks you to sign anything.
+**Live: https://egresso.xyz** (backup: https://egresso.vercel.app) · Track: **AI Agents** · Long Tail hackathon, CoinGecko × Superteam
 
-## Setup
-Needs Node 20.12 or newer. No packages to install.
-```
-cp env.example .env   # add your CoinGecko key
-npm start             # http://localhost:4321
-npm test
-```
+Egresso is an AI agent that keeps Solana holders from losing money on the way out. Scam coins get airdropped into wallets, fake lookalike addresses wait in your history, and many coins show a value you could never sell for. Egresso checks all of that from live CoinGecko and Solana data, tells you what to do in plain words, and keeps watching on its own.
 
-## How Coingecko API is used
-Scam check: wallet transfers find coins you never bought and fake lookalike addresses; token info gives the honeypot flag, trust score and listing. Wallet balances, wallet transfers, token info, top holders and token trades drive every scan and alert. The Market section uses coin markets, trending Solana pools, coin data and news. Matching large trades with top holders shows who is selling.
+Every number it shows is traceable: each figure carries the source that measured it, and every AI sentence with a number we did not measure is removed before you see it.
+
+## Try it in 2 minutes (no sign-up, no wallet connection)
+1. Open https://egresso.xyz and paste any Solana wallet address into the box at the top. Any public wallet works, for example `5Q544fKrFoe6tsEbD7S8EmxGTJYAKtTVhAW5Q5pge4j1`.
+2. Read the result:
+   - **What you could really get out**: the wallet's shown value against live sell quotes, coin by coin.
+   - **Scam check**: coins you never bought, hidden coin powers (take-back, sale tax, pause), fake lookalike addresses.
+   - **AI exit plan** by Gemini, with a line saying every number in it was checked. Ask it a question underneath.
+   - **Where every number comes from**: open it to see each CoinGecko, Solana and Jupiter read, its endpoint and the time.
+3. Scroll to **Scam check** and paste a coin address to check it before you swap.
+4. Press **Watch my exits for 7 days**. The agent re-checks the wallet on a timer and posts changes to the bell (inbox) and, if set up, email.
+5. Open **Scoreboard** (https://egresso.xyz/board): every 6 hours the agent makes 24-hour calls on trending Solana pools, then grades itself in public against a simple baseline.
+
+## What makes it an agent
+- **Acts on its own.** A timer runs the watcher every few minutes: it re-reads each watched wallet, compares it with the first snapshot, and alerts only on what changed (a big holder selling, an exit closing, a new scam coin or lookalike address, a coin's powers changing).
+- **Decides.** Rules turn the data into a risk score, a suggested action and a 24-hour outlook per coin, each with the facts behind it. Gemini writes the plan in plain words from those same facts.
+- **Keeps itself honest.** The public scoreboard grades every call it made, rules and AI side by side, including the misses.
+- **Grounded.** The AI only sees measured facts. Its output is checked number by number, and anything it cannot back with data is dropped. Coin names are treated as data, never instructions.
+
+## How the CoinGecko API is used (the core of the product)
+| Endpoint | Used for |
+|---|---|
+| `/onchain/wallets/{wallet}/balances` | Every coin in the wallet, its price, value and pool money |
+| `/onchain/networks/solana/wallets/{wallet}/transfers` | Coins you never bought (airdropped scams) and fake lookalike addresses |
+| `/onchain/wallets/{wallet}/pnl` | Profit on past sales |
+| `/onchain/networks/solana/tokens/{coin}/info` | Honeypot flag, GeckoTerminal trust score, verified status, top 10 share, mint and freeze authority |
+| `/onchain/networks/solana/tokens/{coin}/top_holders` | Biggest holders, matched against trades to spot big sellers |
+| `/onchain/networks/solana/tokens/{coin}/trades` | Large recent trades |
+| `/onchain/networks/solana/tokens/{coin}?include=top_pools` | Pools, pool age and activity for the risk score |
+| `/onchain/networks/solana/tokens/{coin}/holders_chart` | Holder count trend over 7 days |
+| `/onchain/networks/solana/trending_pools` | Coins the scoreboard calls, and the trending list |
+| `/onchain/networks/solana/pools/multi/{pools}` | Grading each scoreboard call 24 hours later on the same pool |
+| `/coins/markets` (Solana ecosystem) | Solana coins to watch: top gainers and losers |
+| `/coins/{id}` | Coin detail when you tap a coin in the watchlist |
+| `/news` | Latest crypto news on the watchlist |
+
+CoinGecko is the main data source. Solana RPC adds what only the chain knows (Token-2022 powers, frozen accounts and approvals), and Jupiter gives the live sell price.
 
 ## How Solana is used
-Every coin's hidden powers are read straight from Solana (Token-2022 permanent delegate, transfer tax, transfer hook, pause, non-transferable, default frozen), along with mint and freeze authority. Wallet coins, approvals and frozen accounts are read from Solana, with an optional wallet connection for your address. Sell values are live Solana swap quotes from Jupiter.
+Every coin's hidden powers are read straight from Solana: Token-2022 permanent delegate, transfer tax and who can raise it, transfer hook, pause, non-transferable and default-frozen, plus mint and freeze authority. Frozen token accounts and spending approvals come from `getTokenAccountsByOwner`. Sell values are live Solana swap quotes from Jupiter.
 
-Warnings and sell values are Egresso's own estimates, not CoinGecko fields.
+## Built during the hackathon
+The first commit is from 2 Dec 2026. Everything in this repo was built during Long Tail.
+
+## Run it yourself
+Needs Node 20.12 or newer. No packages to install.
+```
+cp env.example .env   # add your CoinGecko API key (required); Gemini key optional
+npm start             # http://localhost:4321
+npm test              # 37 tests
+```
+Locally, watching keeps its data in `data/store.json` and runs every 15 minutes while the server is up. Without a Gemini key, the rules still work and the AI parts hide themselves.
+
+Hosted (Vercel): set `COINGECKO_API_KEY`, `GEMINI_API_KEY`, the Upstash `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` and `CRON_SECRET`. `.github/workflows/agent.yml` calls `/api/tick` on a timer.
+
+Warnings, risk scores and outlooks are Egresso's own rules on live data, not CoinGecko fields, and not financial advice.
 
 ## Security
 - API keys (CoinGecko, Gemini, Resend, database) live only in server environment variables. The browser never receives them, and `.env` is never committed.

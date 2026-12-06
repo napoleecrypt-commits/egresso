@@ -86,3 +86,23 @@ h1{font-size:clamp(28px,8.6vw,38px)}.stage{grid-template-columns:minmax(0,1fr) 1
 .cflags{list-style:none;margin:16px 0 12px;padding:0}.cflags li{padding:9px 12px;margin:0 0 6px;border-radius:6px;background:var(--panel);font-size:14px;border-left:3px solid var(--line)}.cflags li.danger{border-color:var(--bad)}.cflags li.warn{border-color:var(--warn)}.cflags li.info{border-color:var(--acc)}
 @media(max-width:560px){.srow{grid-template-columns:1fr;gap:6px}.chead{flex-direction:column;gap:8px}}
 .cflags li.danger,.cflags li.warn,.cflags li.info{color:var(--ink)!important}.scam .tag{display:inline-block;white-space:nowrap;font:600 10.5px/1 var(--mono);text-transform:uppercase;letter-spacing:.06em;padding:5px 8px;border-radius:99px;background:color-mix(in srgb,currentColor 13%,transparent)}
+
+/* Sources: where every number comes from */
+.src { font-size: .78rem; color: var(--mut, #888); margin-top: .5rem; line-height: 1.5; }
+.src > span:first-child { text-transform: uppercase; letter-spacing: .06em; font-size: .68rem; margin-right: .3rem; }
+.src b { font-weight: 600; color: inherit; }
+.checked { font-size: .85rem; color: var(--ok, #2e9d5b); }
+.cflags em.from { font-style: normal; font-size: .72rem; opacity: .65; margin-left: .35rem; }
+details.sources > summary { cursor: pointer; list-style: none; display: flex; flex-wrap: wrap; gap: .4rem; align-items: baseline; }
+details.sources > summary::-webkit-details-marker { display: none; }
+details.sources > summary::before { content: '+'; font-weight: 700; width: 1rem; }
+details.sources[open] > summary::before { content: '–'; }
+.srcs { display: grid; gap: .55rem; margin-top: .75rem; }
+.srow2 { display: grid; grid-template-columns: 6.5rem 1fr auto; gap: .75rem; align-items: start; padding: .55rem 0; border-top: 1px solid var(--line, rgba(127,127,127,.18)); }
+.srow2 code { display: block; font-size: .72rem; opacity: .7; word-break: break-all; margin-top: .15rem; }
+.srow2 .who { justify-self: start; font-size: .72rem; font-weight: 700; padding: .15rem .45rem; border-radius: 999px; text-align: center; border: 1px solid currentColor; }
+.srow2 .who.coingecko { color: var(--acc); }
+.srow2 .who.solana { color: #8a4dff; }
+.srow2 .who.jupiter { color: var(--warn); }
+.srow2 > span:last-child { font-size: .78rem; white-space: nowrap; }
+@media (max-width: 600px) { .srow2 { grid-template-columns: 1fr auto; } .srow2 > div { grid-column: 1 / -1; grid-row: 2; } }

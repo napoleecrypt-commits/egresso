@@ -24,6 +24,20 @@ function risk(c) {
 // One verdict per coin, used by both the card and the counts above it.
 const stateOf = c => c.flags.some(f => f.level === 'danger') ? 'DANGER' : c.analysis ? { Low: 'OK', Medium: 'WATCH' }[c.analysis.level] || 'DANGER' : c.deep || c.flags.length ? c.status : 'UNCHECKED';
 let plans = {};
+// Where every number came from. sources: the list the server returns; keys: which of them fed this figure.
+const when = iso => iso ? new Date(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+function srcLine(keys, sources) {
+  const by = {}; for (const k of keys || []) { const x = sources.find(y => y.key === k); if (x) (by[x.from] ||= []).push(x.what.toLowerCase()); }
+  const parts = Object.entries(by); if (!parts.length) return null;
+  return el('p', { className: 'src', title: parts.map(([from, what]) => from + ': ' + what.join(', ')).join('\n') }, el('span', {}, 'Data'), ...parts.flatMap(([from, what], i) => [i ? ' · ' : '', el('b', {}, from), what.length > 1 ? ` ${what.length} feeds` : '']));
+}
+function sourcesCard(list, title = 'Where every number comes from') {
+  if (!list?.length) return null;
+  return el('details', { className: 'card sources' }, el('summary', {}, el('b', {}, title), el('span', { className: 'mut' }, ` ${list.filter(x => x.from === 'CoinGecko' && x.ok).length} CoinGecko feeds, ${list.filter(x => x.from !== 'CoinGecko' && x.ok).length} others`)),
+    el('p', { className: 'mut' }, 'Every figure on this page comes from one of these live reads. Risk scores are Egresso\'s own rules applied to them. The AI never adds a number: any AI sentence with a number that is not in this data is removed before you see it.'),
+    el('div', { className: 'srcs' }, list.map(x => el('div', { className: 'srow2' }, el('span', { className: 'who ' + x.from.toLowerCase() }, x.from), el('div', {}, el('b', {}, x.what), el('code', {}, x.path)),
+      el('span', { className: x.ok ? 'ok' : 'warn' }, x.ok ? `✓ ${x.ok > 1 ? x.ok + ' reads' : 'read'} ${when(x.at)}` : 'no answer')))));
+}
 function coinCard(c) {
   const share = shareOf(c), state = stateOf(c), ai = plans[c.mint];
   const says = c.exit?.self ? 'Already dollars' : share === null ? 'Exit not checked' : share === 0 ? (c.exit?.state === 'frozen' ? 'Frozen, cannot sell' : 'No way out right now') : `You could get ${usd(c.exit.usd)} out`;
@@ -32,7 +46,7 @@ function coinCard(c) {
     c.plan && el('p', { className: 'plan' }, `Selling a quarter now gets about ${usd(c.plan.partUsd)}. Four quarters could bring about ${usd(c.plan.partUsd * 4)}, ${usd(c.plan.gain)} more than selling all at once, but only if the pool refills between sells. It may not.`),
     risk(c) || c.flags.map(f => el('p', { className: f.level }, f.text)),
     c.pnl && c.mint !== USDC && el('p', { className: 'mut' }, c.pnl.known ? `Sales so far: ${signed(c.pnl.realized)}.${c.pnl.unrealized === null ? '' : ` Still held: ${signed(c.pnl.unrealized)}.`}` : 'Profit unknown: not every coin has a recorded buy.'),
-    c.deep && !c.sellersChecked && el('p', { className: 'mut' }, 'Big sellers could not be checked.'),
+    c.deep && !c.sellersChecked && el('p', { className: 'mut' }, 'Big sellers could not be checked.'), srcLine(c.src, lastSources),
     (c.analysis ? c.analysis.score >= 25 : c.status !== 'OK') && c.deep && c.exit?.state === 'ok' && el('p', {}, el('a', { href: 'https://jup.ag/swap?' + new URLSearchParams({ sell: c.native ? SOL : c.mint, buy: USDC }), target: '_blank', rel: 'noopener noreferrer' }, 'Open on Jupiter to sell'))));
 }
 // Saved wallets stay in this browser only.
@@ -116,7 +130,8 @@ function checkView(r) {
   return el('div', { className: 'card scam ' + { danger: 'hot', warn: 'warm', ok: 'calm' }[r.verdict.level] },
     el('div', { className: 'chead' }, el('span', { className: 'tag ' + tag }, r.verdict.label), el('div', {}, el('b', {}, `${r.symbol || 'Unknown'} `, el('span', { className: 'mut' }, r.name || '')), el('p', { className: 'addr' }, r.mint))),
     el('div', { className: 'stats' }, stat('Price', r.price === null ? 'no data' : r.price < 0.01 ? '$' + Number(r.price.toPrecision(3)) : usd(r.price)), stat('In its pools', r.liquidity === null ? 'no data' : usd(r.liquidity)), stat('Top 10 hold', r.top10 === null ? 'no data' : r.top10.toFixed(1) + '%'), stat('Trust score', r.trust === null ? 'no data' : Math.round(r.trust) + '/100')),
-    el('ul', { className: 'cflags' }, r.flags.map(f => el('li', { className: f.level }, f.text))),
+    el('ul', { className: 'cflags' }, r.flags.map(f => el('li', { className: f.level }, f.text, f.src && el('em', { className: 'from' }, ' ' + (r.sources?.find(x => x.key === f.src)?.from || ''))))),
+    sourcesCard(r.sources, 'Where this check\'s data comes from'),
     el('p', { className: 'mut' }, r.verdict.level === 'ok' ? 'No trap found is not a promise that it is safe. New tricks appear all the time. ' : '', 'Data by ', el('a', { href: 'https://www.coingecko.com/en/api' }, 'Coingecko API'), ', Solana and Jupiter. The verdict is Egresso\'s own.'));
 }
 $('#cf').onsubmit = async e => {
@@ -125,9 +140,9 @@ $('#cf').onsubmit = async e => {
   catch (x) { $('#cout').replaceChildren(el('p', { className: 'err' }, x.message)); }
   $('#cgo').disabled = false;
 };
-let heldIds = new Set();
+let heldIds = new Set(), lastSources = [];
 function show(s) {
-  heldIds = new Set(s.coins.map(c => c.coingeckoId).filter(Boolean)); dispatchEvent(new Event('held'));
+  heldIds = new Set(s.coins.map(c => c.coingeckoId).filter(Boolean)); dispatchEvent(new Event('held')); lastSources = s.sources || [];
   save([{ wallet: s.wallet, total: s.total }, ...saved().filter(w => w.wallet !== s.wallet)].slice(0, 10)); wallets();
   plans = s.brief?.coins || {}; setTimeout(() => scanNotes(s));
   const count = k => s.coins.filter(c => stateOf(c) === k).length, biggest = s.coins[0] && s.total > 0 ? Math.round(s.coins[0].value / s.total * 100) : 0;
@@ -145,9 +160,11 @@ function show(s) {
     el('div', { className: 'card' }, el('div', { className: 'stats' }, stat('In danger', count('DANGER'), count('DANGER') ? 'danger' : ''), stat('To watch', count('WATCH'), count('WATCH') ? 'warn' : ''), stat('Biggest coin', `${biggest}% ${s.coins[0]?.symbol || ''}`),
       stat('Profit on sales', s.pnl ? signed(s.pnl.realized) : 'no data')), s.pnl?.unknownSales > 0 && el('p', { className: 'mut' }, `Not counted: ${usd(s.pnl.unknownSales)} of sales where not every coin has a recorded buy.`)),
     s.brief && el('div', { className: 'card brief' }, el('p', { className: 'mono' }, 'AI exit plan'), el('h2', {}, s.brief.first), el('p', {}, s.brief.summary),
+      s.brief.check && el('p', { className: 'checked' }, s.brief.check.removed ? `✓ Every number above matches measured data. ${s.brief.check.removed} sentence${s.brief.check.removed > 1 ? 's' : ''} with a number we could not trace ${s.brief.check.removed > 1 ? 'were' : 'was'} removed.` : `✓ All ${s.brief.check.numbers} numbers above were checked against the measured data.`),
       el('p', { className: 'mut' }, `Written by Gemini (${s.brief.model}) from the measured facts below only. It can be wrong. Not financial advice.`), askBox(s.wallet)),
     el('p', { className: 'mut' }, 'Risk scores, outlooks and suggested actions are Egresso\'s own rules on live on-chain data. They are not financial advice, and an outlook is a guess about direction, not a price target.'),
     el('p', { className: 'mut' }, 'Powered by ', el('a', { href: 'https://www.coingecko.com/en/api/' }, 'Coingecko API')),
+    sourcesCard(s.sources),
     el('div', { className: 'block' }, el('h2', { className: 'title' }, 'Your exits'), coins.length ? el('div', { className: 'coins' }, coins.sort((a, b) => ['DANGER', 'WATCH', 'OK', 'UNCHECKED'].indexOf(stateOf(a)) - ['DANGER', 'WATCH', 'OK', 'UNCHECKED'].indexOf(stateOf(b))).map(coinCard)) : el('p', {}, 'No coins worth $1 or more.')),
     s.activity.length > 0 && el('div', { className: 'card' }, el('h2', {}, 'Latest moves'), s.activity.map(a => el('div', { className: 'log' }, el('time', {}, new Date(a.at).toLocaleDateString()), el('span', { className: a.flagged ? 'danger' : '' }, `${a.dir === 'in' ? 'Received' : 'Sent'} ${a.amount === null ? '' : a.amount.toLocaleString('en-US', { maximumFractionDigits: 4 })} ${a.symbol || 'unknown coin'} ${a.dir === 'in' ? 'from' : 'to'} ${short(a.other)}${a.flagged ? ' (suspicious name)' : ''}`)))) || '');
 }
