@@ -146,8 +146,7 @@ function show(s) {
   save([{ wallet: s.wallet, total: s.total }, ...saved().filter(w => w.wallet !== s.wallet)].slice(0, 10)); wallets();
   plans = s.brief?.coins || {}; setTimeout(() => scanNotes(s));
   const count = k => s.coins.filter(c => stateOf(c) === k).length, biggest = s.coins[0] && s.total > 0 ? Math.round(s.coins[0].value / s.total * 100) : 0;
-  const gap = s.exit.shown - s.exit.sell, coins = s.coins.filter(c => c.deep || c.flags.length), guard = el('button', {}, 'Watch my exits for 7 days');
-  guard.onclick = async () => { guard.disabled = true; try { const g = await call('/api/guard', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet: s.wallet }) }); keep([g.id, ...ids()].slice(0, 10)); await guards(); $('#guards').scrollIntoView({ behavior: 'smooth' }); } catch (e) { $('#msg').replaceChildren(el('p', { className: 'err' }, e.message)); } guard.disabled = false; };
+  const gap = s.exit.shown - s.exit.sell, coins = s.coins.filter(c => c.deep || c.flags.length), guard = el('div', { className: 'watchcta' }, el('b', {}, 'Get told when this wallet changes'), el('p', { className: 'mut' }, 'Egresso re-checks it for 7 days and alerts you in the bell, and by email if you add one.'), watchForm(() => s.wallet, { label: 'Watch my exits' }));
   $('#out').replaceChildren(
     el('div', { className: 'card' }, el('p', { className: 'addr' }, s.wallet), el('div', { className: 'sum' }, gauge(s.exit.shown ? s.exit.sell / s.exit.shown : null, 'How much of these coins you could get out'),
       el('div', {}, el('span', { className: 'mut' }, `Your wallet shows, for ${s.exit.coins} checked coins`), el('div', { className: 'big' }, usd(s.exit.shown))),
@@ -199,6 +198,27 @@ function alertNew(list) {
   seen = Math.max(seen ?? 0, last);
 }
 const post = (path, b) => call(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(b) });
+let mailOn = null; // set from /api/status
+// Start watching a wallet, and ask for email alerts too when an address is given. Email needs a click on the confirm link.
+async function startWatch(wallet, email, say) {
+  say('Starting the watch. This takes about 20 seconds.', 'mut');
+  const g = await post('/api/guard', { wallet }); keep([g.id, ...ids().filter(x => x !== g.id)].slice(0, 10));
+  if (email) { try { await post('/api/mail/ask', { id: g.id, email }); say(`Watching. We sent a link to ${email}: open it and press Confirm to get alerts. Check Spam if it is not there.`, 'info'); }
+    catch (x) { say(`Watching, but the email could not be set: ${x.message}`, 'warn'); } }
+  else say('Watching for 7 days. Alerts show in the bell at the top.', 'info');
+  await guards(true);
+}
+// A small form: an email box (optional) and a button. wallet() gives the address to watch.
+function watchForm(wallet, { label = 'Watch for 7 days', askWallet = false } = {}) {
+  const w = askWallet && el('input', { required: true, placeholder: 'Solana wallet address', ariaLabel: 'Wallet to watch', autocomplete: 'off', spellcheck: false });
+  const email = el('input', { type: 'email', autocomplete: 'email', placeholder: 'Your email (optional)', ariaLabel: 'Email for alerts' });
+  const go = el('button', {}, label), out = el('p', { className: 'mut', ariaLive: 'polite' });
+  const say = (t, c) => { out.textContent = t; out.className = c; };
+  const f = el('form', { className: 'watchform' + (askWallet ? ' three' : '') }, w, mailOn === false ? null : email, go);
+  f.onsubmit = async e => { e.preventDefault(); const addr = askWallet ? w.value.trim() : wallet(); if (!addr) return; go.disabled = true;
+    try { await startWatch(addr, mailOn === false ? '' : email.value.trim(), say); if (askWallet) w.value = ''; email.value = ''; } catch (x) { say(x.message, 'err'); } go.disabled = false; };
+  return el('div', { className: 'watchbox' }, f, out);
+}
 function mailBox(g) {
   const out = el('p', { className: 'mut' }), box = el('div', { className: 'mailbox' }, el('h3', {}, 'Email alerts'));
   if (g.mail) {
@@ -250,6 +270,8 @@ $('#forget').onclick = async () => { await Promise.all(ids().map(id => call('/ap
 // Where watching is off, the page must not promise it.
 call('/api/status').then(st => {
   if (st.brain) document.body.classList.add('brain');
-  if (st.watch) return; document.body.classList.add('nowatch'); $('.lead').textContent = 'Egresso reads your Solana wallet and asks what each coin would really sell for.';
+  mailOn = !!st.mail; $('#watchnew').append(watchForm(null, { label: st.mail ? 'Get alerts' : 'Watch for 7 days', askWallet: true }));
+  if (!st.mail) $('#watchnew p').textContent = 'Paste a wallet and Egresso re-checks it for 7 days. Alerts show in the bell at the top.';
+  if (st.watch) return; $('#watchnew').hidden = true; document.body.classList.add('nowatch'); $('.lead').textContent = 'Egresso reads your Solana wallet and asks what each coin would really sell for.';
   $('#watching h2').textContent = '7-day watching is coming'; $('#watching p:not(.mono)').textContent = 'It is not switched on yet. Scans, risk scores and the market work now.'; $('#none').hidden = true; }).catch(() => {});
 wallets(); guards(); drawInbox(); setInterval(() => { guards(); drawInbox(); }, 60000); mailLink(); addEventListener('hashchange', mailLink);

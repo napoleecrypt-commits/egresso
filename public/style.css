@@ -106,3 +106,17 @@ details.sources[open] > summary::before { content: '–'; }
 .srow2 .who.jupiter { color: var(--warn); }
 .srow2 > span:last-child { font-size: .78rem; white-space: nowrap; }
 @media (max-width: 600px) { .srow2 { grid-template-columns: 1fr auto; } .srow2 > div { grid-column: 1 / -1; grid-row: 2; } }
+
+/* Watch + email alerts form */
+.watchcta { display: grid; gap: .4rem; margin-top: 1rem; }
+.watchcta > b { font-size: 1.05rem; }
+.watchform { display: grid; grid-template-columns: 1fr auto; gap: .5rem; margin: .5rem 0 0; max-width: 620px; }
+.watchform.three { max-width: none; }
+.watchform input { height: 44px; padding: 0 12px; font: inherit; color: inherit; background: var(--bg); border: 1px solid var(--line); border-radius: 6px; }
+.watchform input:focus { outline: 2px solid var(--acc); outline-offset: 0; border-color: transparent; }
+.watchform button { height: 44px; padding: 0 18px; }
+.watchform.three { grid-template-columns: 1.4fr 1fr auto; }
+.watchform input { min-width: 0; }
+.watchbox > p:empty { display: none; }
+.watchbox > p { margin-top: .5rem; }
+@media (max-width: 640px) { .watchform, .watchform.three { grid-template-columns: 1fr; } }
