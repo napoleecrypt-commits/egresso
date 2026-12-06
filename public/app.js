@@ -179,7 +179,9 @@ async function scan(wallet) {
   try { show(await call('/api/scan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet }) })); $('#msg').replaceChildren(); $('#out').scrollIntoView({ behavior: 'smooth' }); } catch (e) { $('#msg').replaceChildren(el('p', { className: 'err' }, e.message)); }
   $('#go').disabled = false;
 }
-$('#f').onsubmit = e => { e.preventDefault(); scan($('#w').value.trim()); };
+$('#f').onsubmit = e => { e.preventDefault(); const w = $('#w').value.trim(), em = $('#mailopt').hidden ? '' : $('#em').value.trim(); scan(w);
+  // An email in the top box also starts a 7-day watch with email alerts.
+  if (w && em) { const msg = $('#mailmsg'), say = (t, c) => { msg.textContent = t; msg.className = c; }; startWatch(w, em, say).then(() => { $('#em').value = ''; }, x => say(x.message, 'err')); } };
 $('#connect').onclick = async () => {
   const p = window.phantom?.solana || window.solana;
   if (!p) {
@@ -272,6 +274,6 @@ call('/api/status').then(st => {
   if (st.brain) document.body.classList.add('brain');
   mailOn = !!st.mail; $('#watchnew').append(watchForm(null, { label: st.mail ? 'Get alerts' : 'Watch for 7 days', askWallet: true }));
   if (!st.mail) $('#watchnew p').textContent = 'Paste a wallet and Egresso re-checks it for 7 days. Alerts show in the bell at the top.';
-  if (st.watch) return; $('#watchnew').hidden = true; document.body.classList.add('nowatch'); $('.lead').textContent = 'Egresso reads your Solana wallet and asks what each coin would really sell for.';
+  if (st.watch) { $('#mailopt').hidden = !st.mail; return; } $('#watchnew').hidden = true; document.body.classList.add('nowatch'); $('.lead').textContent = 'Egresso reads your Solana wallet and asks what each coin would really sell for.';
   $('#watching h2').textContent = '7-day watching is coming'; $('#watching p:not(.mono)').textContent = 'It is not switched on yet. Scans, risk scores and the market work now.'; $('#none').hidden = true; }).catch(() => {});
 wallets(); guards(); drawInbox(); setInterval(() => { guards(); drawInbox(); }, 60000); mailLink(); addEventListener('hashchange', mailLink);
