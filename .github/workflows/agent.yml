@@ -1,0 +1,22 @@
+# Wakes the agent on the live site every few minutes, so watching and the scoreboard go on when nobody has the page open.
+# Needs one repository secret, CRON_SECRET, the same value as on Vercel. Free on a public repository.
+name: Agent timer
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Wake the agent
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE: ${{ vars.SITE_URL || 'https://www.egresso.xyz' }}
+        run: |
+          for i in 1 2 3; do
+            curl -sS -m 70 -H "Authorization: Bearer $CRON_SECRET" "$SITE/api/tick" || true
+            echo; sleep 15
+          done
