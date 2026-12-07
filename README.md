@@ -13,8 +13,15 @@ Every number it shows is traceable: each figure carries the source that measured
    - **AI exit plan** by Gemini, with a line saying every number in it was checked. Ask it a question underneath.
    - **Where every number comes from**: open it to see each CoinGecko, Solana and Jupiter read, its endpoint and the time.
 3. Scroll to **Scam check** and paste a coin address to check it before you swap.
-4. Press **Watch my exits for 7 days**. The agent re-checks the wallet on a timer and posts changes to the bell (inbox) and, if set up, email.
+4. Get alerts: type an email in the optional box under the wallet box (or use **Get alerts**, first in the menu). The agent re-checks the wallet on a timer for 7 days and posts changes to the bell (inbox) and by email, after you confirm the link we send.
 5. Open **Scoreboard** (https://egresso.xyz/board): every 6 hours the agent makes 24-hour calls on trending Solana pools, then grades itself in public against a simple baseline.
+
+## Screenshots
+| Home | Wallet result |
+|---|---|
+| ![Home page](docs/1-home.png) | ![What you could really get out](docs/2-wallet-result.png) |
+| **Scam check** | **Public scoreboard** |
+| ![Scam check on a real wallet](docs/3-scam-check.png) | ![Scoreboard](docs/4-scoreboard.png) |
 
 ## What makes it an agent
 - **Acts on its own.** A timer runs the watcher every few minutes: it re-reads each watched wallet, compares it with the first snapshot, and alerts only on what changed (a big holder selling, an exit closing, a new scam coin or lookalike address, a coin's powers changing).
@@ -22,7 +29,7 @@ Every number it shows is traceable: each figure carries the source that measured
 - **Keeps itself honest.** The public scoreboard grades every call it made, rules and AI side by side, including the misses.
 - **Grounded.** The AI only sees measured facts. Its output is checked number by number, and anything it cannot back with data is dropped. Coin names are treated as data, never instructions.
 
-## How the CoinGecko API is used (the core of the product)
+## How Coingecko API is used (the core of the product)
 | Endpoint | Used for |
 |---|---|
 | `/onchain/wallets/{wallet}/balances` | Every coin in the wallet, its price, value and pool money |
