@@ -174,10 +174,21 @@ function askBox(wallet) {
     try { const r = await post('/api/ask', { wallet, question: q }); row.lastChild.replaceWith(el('p', {}, r.answer)); input.value = ''; } catch (x) { row.lastChild.replaceWith(el('p', { className: 'err' }, x.message)); } f.lastChild.disabled = false; };
   return el('div', {}, f, out);
 }
+// While a scan runs: the button spins and a card walks through what is being checked.
+const STEPS = ['Reading every coin in the wallet from CoinGecko', 'Checking hidden coin powers on Solana', 'Looking for scam coins and fake addresses', 'Asking Jupiter what each coin would really sell for', 'Writing your exit plan'];
+function scanning(wallet) {
+  const items = STEPS.map(t => el('li', {}, t)), secs = el('span', { className: 'mut' }, '0s'), bar = el('i');
+  const card = el('div', { className: 'card loading', role: 'status' }, el('div', { className: 'lhead' }, el('span', { className: 'spin', ariaHidden: 'true' }), el('b', {}, 'Scanning your wallet'), secs),
+    el('p', { className: 'mut addr' }, wallet), el('div', { className: 'lbar' }, bar), el('ol', { className: 'lsteps' }, items), el('p', { className: 'mut' }, 'This usually takes about 20 seconds. Keep this page open.'));
+  const t0 = Date.now(), tick = () => { const s = Math.floor((Date.now() - t0) / 1000), n = Math.min(STEPS.length - 1, Math.floor(s / 4));
+    secs.textContent = s + 's'; items.forEach((li, i) => { li.className = i < n ? 'done' : i === n ? 'now' : ''; }); bar.style.width = Math.min(95, s / 25 * 100) + '%'; };
+  tick(); const timer = setInterval(tick, 500); return { card, stop: () => clearInterval(timer) };
+}
 async function scan(wallet) {
-  $('#go').disabled = true; $('#msg').scrollIntoView({ block: 'center', behavior: 'smooth' }); $('#msg').replaceChildren(el('p', { className: 'mut' }, 'Scanning your coins and asking for real sell prices. This takes about 20 seconds.'));
+  const go = $('#go'), label = go.textContent; go.disabled = true; go.classList.add('busy'); go.replaceChildren(el('span', { className: 'spin', ariaHidden: 'true' }), 'Scanning…');
+  const l = scanning(wallet); $('#msg').replaceChildren(l.card); $('#msg').scrollIntoView({ block: 'center', behavior: 'smooth' });
   try { show(await call('/api/scan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ wallet }) })); $('#msg').replaceChildren(); $('#out').scrollIntoView({ behavior: 'smooth' }); } catch (e) { $('#msg').replaceChildren(el('p', { className: 'err' }, e.message)); }
-  $('#go').disabled = false;
+  l.stop(); go.disabled = false; go.classList.remove('busy'); go.textContent = label;
 }
 $('#f').onsubmit = e => { e.preventDefault(); const w = $('#w').value.trim(), em = $('#mailopt').hidden ? '' : $('#em').value.trim(); scan(w);
   // An email in the top box also starts a 7-day watch with email alerts.

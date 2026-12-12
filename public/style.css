@@ -133,3 +133,13 @@ nav a:hover{color:var(--btnink);background:var(--btn);box-shadow:none}nav a:focu
 .sol{white-space:nowrap}@media(min-width:861px) and (max-width:1260px){.sol{font-size:0;gap:0}}
 
 .oldcalls{margin:18px 0 6px}.oldcalls summary{cursor:pointer;font-weight:500;padding:8px 0}.oldcalls .tiles{margin-top:10px}.score .title{margin:0 0 14px}
+
+/* Scan in progress */
+.spin{display:inline-block;width:14px;height:14px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:spin .7s linear infinite;flex:none}@keyframes spin{to{transform:rotate(360deg)}}
+#go.busy{display:inline-flex;align-items:center;gap:8px;opacity:1;cursor:wait}
+.loading{margin-top:24px;display:grid;gap:10px}.lhead{display:flex;align-items:center;gap:10px}.lhead b{font-size:17px;font-weight:500}.lhead .spin{width:18px;height:18px;color:var(--acc)}.lhead .mut{margin-left:auto;font:13px var(--mono)}
+.lbar{height:6px;border-radius:9px;background:var(--line);overflow:hidden}.lbar i{display:block;height:100%;width:0;background:var(--acc);border-radius:9px;transition:width .5s linear}
+.lsteps{list-style:none;margin:4px 0;padding:0;display:grid;gap:8px;font-size:14.5px}.lsteps li{display:flex;gap:10px;align-items:center;color:var(--mut)}.lsteps li:before{content:"";width:9px;height:9px;border-radius:50%;border:1.5px solid var(--line);flex:none}
+.lsteps li.done{color:inherit}.lsteps li.done:before{background:var(--acc);border-color:var(--acc)}.lsteps li.now{color:inherit;font-weight:500}.lsteps li.now:before{border-color:var(--acc);animation:pulse 1s ease-in-out infinite}@keyframes pulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 25%,transparent)}}
+@media(prefers-reduced-motion:reduce){.spin,.lsteps li.now:before{animation:none}}
+.loading,.loading p{text-align:left}.loading p{margin:0}
