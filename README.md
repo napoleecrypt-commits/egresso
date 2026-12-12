@@ -14,7 +14,7 @@ Every number it shows is traceable: each figure carries the source that measured
    - **Where every number comes from**: open it to see each CoinGecko, Solana and Jupiter read, its endpoint and the time.
 3. Scroll to **Scam check** and paste a coin address to check it before you swap.
 4. Get alerts: type an email in the optional box under the wallet box (or use **Get alerts**, first in the menu). The agent re-checks the wallet on a timer for 7 days and posts changes to the bell (inbox) and by email, after you confirm the link we send.
-5. Open **Scoreboard** (https://egresso.xyz/board): every 6 hours the agent makes 24-hour calls on trending Solana pools, then grades itself in public against a simple baseline.
+5. Open **Scoreboard** (https://egresso.xyz/board): every 6 hours the agent looks at trending Solana coins and warns about the ones it thinks may fall 20% or more in 24 hours. A day later every coin is checked, and the page compares how often warned coins crashed with how often any trending coin crashed.
 
 ## Screenshots
 | Home | Wallet result |
@@ -26,7 +26,7 @@ Every number it shows is traceable: each figure carries the source that measured
 ## What makes it an agent
 - **Acts on its own.** A timer runs the watcher every few minutes: it re-reads each watched wallet, compares it with the first snapshot, and alerts only on what changed (a big holder selling, an exit closing, a new scam coin or lookalike address, a coin's powers changing).
 - **Decides.** Rules turn the data into a risk score, a suggested action and a 24-hour outlook per coin, each with the facts behind it. Gemini writes the plan in plain words from those same facts.
-- **Keeps itself honest.** The public scoreboard grades every call it made, rules and AI side by side, including the misses.
+- **Keeps itself honest, and learns.** The public scoreboard grades every call, rules and AI side by side, including the misses. Its first version called coins up or down and lost to always guessing "Weaker"; that record stays on the page. Its misses showed that big drops mostly followed hype spikes in holders and sharp run-ups, so from 12 Dec it warns about crashes instead, graded only on calls made from then on.
 - **Grounded.** The AI only sees measured facts. Its output is checked number by number, and anything it cannot back with data is dropped. Coin names are treated as data, never instructions.
 
 ## How Coingecko API is used (the core of the product)

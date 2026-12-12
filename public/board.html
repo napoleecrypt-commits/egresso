@@ -2,17 +2,18 @@
 <title>Egresso Scoreboard</title><meta name="description" content="Every 24-hour call Egresso's agent makes on trending Solana coins, checked against the real price a day later, right or wrong.">
 <link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="preload" href="/archivo.woff2" as="font" type="font/woff2" crossorigin><link rel="stylesheet" href="/style.css"><script src="/theme.js"></script></head><body id="top">
 <header class="wrap"><a class="logo" href="/"><img class="lt" src="/mark.svg" alt="" width="23" height="24"><img class="dk" src="/mark-light.svg" alt="" width="23" height="24">Egresso</a><nav><a href="/">Check a wallet</a><a href="/#market">Coins to watch</a><a href="/board" aria-current="page">Scoreboard</a></nav><div class="right"><span class="sol"><img src="/solana.svg" alt="" width="16" height="14">Built on Solana</span><button id="theme" class="pill">Dark</button></div></header>
-<section class="hero cut boardhero"><p class="mono">Public scoreboard</p><h1>Every call the agent makes, checked a day later</h1>
-<p class="lead">Every 6 hours Egresso takes the trending coins on Solana and calls where each will be in 24 hours, twice: once with its own on-chain rules, once with AI. A day later each call is checked against the real price, right or wrong.</p></section>
+<section class="hero cut boardhero"><p class="mono">Public scoreboard</p><h1>Does the agent see crashes coming?</h1>
+<p class="lead">Every 6 hours Egresso looks at the trending coins on Solana and warns about the ones it thinks may fall 20% or more in the next 24 hours, once with its own on-chain rules and once with AI. A day later every coin is checked against the real price, warned or not.</p></section>
 <main><div class="wrap">
 <section id="score" class="score" aria-live="polite"><p class="mut">Loading the scoreboard…</p></section>
 <section class="block"><h2 class="title">Waiting to be checked</h2><div id="open"></div></section>
 <section class="block"><h2 class="title">Checked</h2><div id="done"></div></section>
 <section class="card how"><h2>How it is scored</h2><ul>
 <li>Coins: up to 10 trending Solana pools from CoinGecko, with at least $20K in the pool. Dollar coins and SOL are left out.</li>
-<li>Rules: buyers against sellers over 24 hours and how the holder count moved over 7 days, the same rules the wallet check uses. When the rules do not have enough to go on they say "Unclear", which is not scored.</li>
-<li>AI: Gemini gets the same on-chain facts and makes its own call, with a reason.</li>
-<li>Checking: a day later, on the same pool. Up more than 3% is Stronger, down more than 3% is Weaker, anything between is Steady. A call that cannot be checked within 36 hours is counted as missed, never as right.</li>
+<li>Crash warning (rules): holders up 50% or more in about 7 days (a hype spike), the price already up 100% or more in 24 hours, or an on-chain risk score of 25 or more. Any one of these gives a warning.</li>
+<li>Crash warning (AI): Gemini gets the same on-chain facts and decides on its own, with a reason.</li>
+<li>Checking: a day later, on the same pool. Down 20% or more counts as a crash. A warning is useful only if warned coins crash far more often than all checked coins. A coin that cannot be checked within 36 hours is counted as missed.</li>
+<li>Where the rules came from: the first version only called up or down, and it did worse than always guessing "Weaker". Its full record is kept below. Looking at its misses showed that the big drops mostly followed hype spikes and run-ups, so from 12 Dec the agent warns about crashes. Only calls made from 12 Dec are counted for warnings.</li>
 <li>Nothing is removed or edited. The last 600 calls are kept.</li></ul>
 <p class="mut">These are tests of the agent, not tips. Trending coins are risky and most fall.</p></section>
 </div></main>

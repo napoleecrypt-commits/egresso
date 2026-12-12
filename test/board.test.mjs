@@ -24,3 +24,19 @@ test('a call nobody could check in time counts as missed, not right or wrong', a
   const b = new Board({ store: memoryStore(), get, ai: async () => null, now: () => t });
   await b.tick(); t += 37 * 36e5; await b.tick(); b.cache = null; const v = await b.view(); assert.equal(v.missed, 1); assert.equal(v.rules.total, 0);
 });
+test('crash warnings: hype spike warns, graded as a crash at -20%, counted only from 12 Dec', async () => {
+  const { crashWarn } = await import('../lib/board.mjs');
+  assert.equal(crashWarn({ holders: { first: 100, last: 160 }, change: { h24: 10 } }, 0).length, 1);
+  assert.equal(crashWarn({ holders: { first: 100, last: 110 }, change: { h24: 150 } }, 30).length, 2);
+  assert.equal(crashWarn({ holders: { first: 100, last: 110 }, change: { h24: 10 } }, 5).length, 0);
+  let t = Date.UTC(2026, 11, 13, 1), price = 1;
+  const get = async p => {
+    if (p.startsWith('/networks/solana/trending_pools')) return { data: [pool('A', price)], included: [{ id: 'tA', attributes: { address: 'F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4', symbol: 'AAA' } }] };
+    if (p.includes('/holders_chart')) return { data: { attributes: { token_holders_list: [['d', 100], ['d', 300]] } } };
+    if (p.includes('/pools/multi/')) return { data: [{ attributes: { address: '3xwCGDWimy9xYBiWBbjwfhsSMsVbVdGMFeapBBbve391', base_token_price_usd: String(price) } }] };
+    return { data: { attributes: {} } };
+  };
+  const b = new Board({ store: memoryStore(), get, ai: async () => ({ F48FcVZSX7yj17mN8ig4GQKY6gM4QK3gzRgxTrTegam4: { outlook: 'Weaker', crash: false, why: 'x' } }), now: () => t });
+  await b.tick(); t += 25 * 36e5; price = 0.7; await b.tick(); b.cache = null; const v = await b.view();
+  assert.deepEqual(v.crash.rules, { warned: 1, crashed: 1 }); assert.deepEqual(v.crash.ai, { warned: 0, crashed: 0 }); assert.deepEqual(v.crash.all, { total: 1, crashed: 1 });
+});

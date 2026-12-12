@@ -131,3 +131,5 @@ nav a:hover{color:var(--btnink);background:var(--btn);box-shadow:none}nav a:focu
 .mailopt:focus-within{border-style:solid;border-color:var(--acc);color:inherit}.mailopt input{flex:1;min-width:0;border:0;outline:0;background:none;color:var(--ink,inherit);font:inherit;font-size:15px}.mailopt input::placeholder{color:var(--mut)}
 #mailmsg{margin:6px 0 0;font-size:13.5px}#mailmsg:empty{display:none}
 .sol{white-space:nowrap}@media(min-width:861px) and (max-width:1260px){.sol{font-size:0;gap:0}}
+
+.oldcalls{margin:18px 0 6px}.oldcalls summary{cursor:pointer;font-weight:500;padding:8px 0}.oldcalls .tiles{margin-top:10px}.score .title{margin:0 0 14px}
